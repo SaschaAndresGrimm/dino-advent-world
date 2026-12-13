@@ -66,6 +66,9 @@ function buildSave(raw) { // defaults + stored fields + migrations
   for (const [k, v] of [['jacket', [0, 1]], ['chili', [0]]]) if (!s.owned[k]) s.owned[k] = v;
   for (const k of Object.keys(s.owned)) if (!Array.isArray(s.owned[k])) s.owned[k] = [0];
   for (const k of ['skin', 'hat', 'fire']) if (!s.owned[k]) s.owned[k] = [0];
+  s.owned.hair = [0, 1, 2, 3, 4, 5, 6, 7]; // every colour in HAIRS is free
+  if (s.equip.hair == null) s.equip.hair = 0;
+  if (s.equip.chiefHair == null) s.equip.chiefHair = 0;
   if (s.equip.jacket == null) s.equip.jacket = 0;
   if (s.equip.chiefJacket == null) s.equip.chiefJacket = 1;
   if (s.equip.chiefHat == null) s.equip.chiefHat = s.equip.hat;

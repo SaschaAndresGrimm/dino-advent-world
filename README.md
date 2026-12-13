@@ -28,7 +28,7 @@ Open the link in any modern browser (tablet, phone or computer). There is nothin
 | ![Swimming underwater](docs/screenshots/underwater.png) | ![Boss fight against the Crab King](docs/screenshots/boss.png) |
 | **Underwater:** days 10 to 12 | **Boss fights:** each one has several phases |
 | ![The Fossil Shop](docs/screenshots/shop.png) | ![The Dino Book sticker album](docs/screenshots/dino-book.png) |
-| **The Fossil Shop:** hats, jackets and colours | **Dino Book:** 24 cards with real dino facts |
+| **The Fossil Shop:** hats, jackets, hair colours and more | **Dino Book:** 24 cards with real dino facts |
 
 ## Controls
 

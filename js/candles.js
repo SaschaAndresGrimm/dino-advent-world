@@ -9,22 +9,22 @@ const CANDLE_AMBER = [25, 25, 25, 50];
 const CANDLE_GY = 452; // feet line of the scene
 function candlesDue() { const d = adventDay(); return CANDLE_DAYS.filter(x => d >= x).length; }
 const lerp = (a, b, t) => a + (b - a) * t, easeOut = u => 1 - Math.pow(1 - u, 3);
-let C = null; // ceremony state: { k (candle to light), t, phase: in | wait | spark | lit | done, talked, wt, sp, litT, fw }
+let C = null; // ceremony state: { from, k (first and last candle to light), amber, t, phase: in | wait | spark | lit | done, talked, wt, sp, litT, fw }
 
-// ---------- trigger: every time the map opens and a candle is due (several missed ones come one after another) ----------
+// ---------- trigger: every time the map opens and candles are due (one ceremony lights all of them at once) ----------
 function queueCandle() {
   if (scene !== 'map' || save.candles >= candlesDue()) return;
   if (dialog) { const prev = dialog.done; dialog.done = () => { if (prev) prev(); queueCandle(); }; return; } // wait for the dialog that is already running
   startCandle();
 }
 function startCandle(replay) { // replay: the kids tap the wreath on the map and Rex lights the last candle again (no amber, nothing saved)
-  const k = replay ? clamp(save.candles - 1, 0, 3) : clamp(save.candles, 0, 3);
   if (replay && save.candles < 1) return;
+  const k = clamp((replay ? save.candles : candlesDue()) - 1, 0, 3), from = replay ? k : clamp(save.candles, 0, k), many = k > from; // many: Sundays were missed
   go('candles');
-  C = { k, t: 0, phase: 'in', talked: !!replay, wt: 0, chime: 0, sp: null, litT: 0, fw: 0, replay: !!replay };
+  C = { from, k, amber: CANDLE_AMBER.slice(from, k + 1).reduce((a, b) => a + b, 0), t: 0, phase: 'in', talked: !!replay, wt: 0, chime: 0, sp: null, litT: 0, fw: 0, replay: !!replay };
   if (!replay) startDialog([
-    { who: 'guide', text: [loc('candle.ask1'), loc('candle.ask2'), loc('candle.ask3'), loc('candle.ask4')][k] },
-    { who: 'guide', text: loc('candle.how') },
+    { who: 'guide', text: many ? [loc('candle.askAll2'), loc('candle.askAll3'), loc('candle.askAll4')][k - 1] : [loc('candle.ask1'), loc('candle.ask2'), loc('candle.ask3'), loc('candle.ask4')][k] },
+    { who: 'guide', text: many ? loc('candle.howAll') : loc('candle.how') },
   ], () => { C.talked = true; }, true);
 }
 function candleSpark() { // Rex snorts a small spark towards the candle (tap, key or the auto timer)
@@ -34,17 +34,18 @@ function candleSpark() { // Rex snorts a small spark towards the candle (tap, ke
 const WREATH = { cx: 700, cy: 382, s: 1.1 };
 function candleLit() { return !C ? save.candles : C.replay ? (C.phase === 'lit' || C.phase === 'done' ? C.k + 1 : C.k) : save.candles; } // burning candles on show
 function candleMouth() { return [C.rx + 118, CANDLE_GY - 92]; }
+function candleTargets() { return Array.from({ length: C.k - C.from + 1 }, (_, j) => C.from + j); } // the candles this ceremony lights
 function candleIgnite() {
-  const k = C.k, n = CANDLE_AMBER[k];
+  const k = C.k, n = C.amber;
   if (!C.replay) { save.candles = k + 1; save.amber += n; writeSave(); } // saved the moment the flame appears
   C.phase = 'lit'; C.litT = 0; SFX.candle(); flashT = 0.3;
-  const [wx, wy] = wreathWick(k, WREATH.cx, WREATH.cy, WREATH.s), f = fireOf(save.equip.fire);
-  burst(wx, wy, 34, [`rgb(${f.a})`, `rgb(${f.b})`, '#fff'], 260, 300, 5, 1);
+  const f = fireOf(save.equip.fire);
+  for (const i of candleTargets()) { const [wx, wy] = wreathWick(i, WREATH.cx, WREATH.cy, WREATH.s); burst(wx, wy, 34, [`rgb(${f.a})`, `rgb(${f.b})`, '#fff'], 260, 300, 5, 1); }
   if (k === 3) jingle();
   if (C.replay) return;
   startDialog([
-    { who: 'guide', text: [loc('candle.lit1', { n: n }), loc('candle.lit2', { n: n }), loc('candle.lit3', { n: n }), loc('candle.lit4')][k] },
-    { who: 'chief', text: k === 3 ? loc('candle.all') : loc('candle.spark') },
+    { who: 'guide', text: [loc('candle.lit1', { n: n }), loc('candle.lit2', { n: n }), loc('candle.lit3', { n: n }), loc('candle.lit4', { n: n })][k] },
+    { who: 'chief', text: k === 3 ? loc('candle.all') : k > C.from ? loc('candle.sparks') : loc('candle.spark') },
   ], () => { C.phase = 'done'; }, true);
 }
 function updateCandles(dt) {
@@ -56,17 +57,17 @@ function updateCandles(dt) {
     C.wt += dt; if (C.wt > 7) candleSpark(); // auto-light: a small child may not tap
     if ((C.chime -= dt) <= 0) { C.chime = 1.8; tone(1319, 0.5, 'sine', 0.04, null, 0, { att: 0.02 }); tone(1976, 0.6, 'sine', 0.02, null, 0.14, { att: 0.02 }); } // an audio cue as well: younger children cannot read
   } else if (C.phase === 'spark') {
-    C.sp.t += dt; const u = C.sp.t / 0.85, f = fireOf(save.equip.fire), p = sparkPos(u);
-    if (Math.random() < 0.9) burst(p[0], p[1], 2, [`rgb(${f.a})`, `rgb(${f.b})`, '#fff'], 60, 80, 4, 0.45);
+    C.sp.t += dt; const u = C.sp.t / 0.85, f = fireOf(save.equip.fire);
+    for (const i of candleTargets()) if (Math.random() < 0.9) { const p = sparkPos(u, i); burst(p[0], p[1], 2, [`rgb(${f.a})`, `rgb(${f.b})`, '#fff'], 60, 80, 4, 0.45); }
     if (u >= 1) candleIgnite();
   } else if (C.phase === 'lit' || C.phase === 'done') {
     C.litT += dt; if (C.replay && C.phase === 'lit' && C.litT > 2.2) C.phase = 'done';
     if (C.k === 3) { C.fw -= dt; if (C.fw <= 0) { C.fw = 0.5 + Math.random() * 0.4; const c = ['#ff5252', '#ffd740', '#69f0ae', '#40c4ff', '#ea80fc', '#fff']; burst(120 + Math.random() * 720, 60 + Math.random() * 150, 36, [c[Math.floor(Math.random() * 6)], '#fff'], 300, 160, 5, 1.4); tone(300 + Math.random() * 300, 0.3, 'triangle', 0.04, 90); } }
   }
 }
-function sparkPos(u) { // a flat arc from Rex's mouth to the wick
-  const [mx, my] = candleMouth(), [wx, wy] = wreathWick(C.k, WREATH.cx, WREATH.cy, WREATH.s), e = clamp(u, 0, 1);
-  return [lerp(mx, wx, e), lerp(my, wy, e) - Math.sin(e * Math.PI) * 50];
+function sparkPos(u, i) { // a flat arc from Rex's mouth to wick i; several sparks fan out
+  const [mx, my] = candleMouth(), [wx, wy] = wreathWick(i, WREATH.cx, WREATH.cy, WREATH.s), e = clamp(u, 0, 1);
+  return [lerp(mx, wx, e), lerp(my, wy, e) - Math.sin(e * Math.PI) * (50 + (i - C.from) * 30)];
 }
 
 // ---------- drawing ----------
@@ -101,7 +102,7 @@ function wreathLayer(s, front) { // the leaves never change, so each layer is dr
   return wreathCache[key];
 }
 function blitWreath(cx, cy, s, front) { const l = wreathLayer(s, front); ctx.drawImage(l.c, cx - l.w / 2, cy - l.h / 2, l.w, l.h); }
-function drawWreath(cx, cy, s, lit, pulse) { // the Adventskranz with `lit` burning candles (the first ones, left to right); pulse = index of the candle to highlight (or -1)
+function drawWreath(cx, cy, s, lit, pulse) { // the Adventskranz with `lit` burning candles (the first ones, left to right); pulse = highlight the unlit candles up to this index (or -1)
   const f = fireOf(save.equip.fire);
   blitWreath(cx, cy, s, false);
   for (let i = 0; i < 4; i++) {
@@ -117,7 +118,7 @@ function drawWreath(cx, cy, s, lit, pulse) { // the Adventskranz with `lit` burn
     if (on) {
       const fl = 1 + 0.09 * Math.sin(T * 11 + i * 2) + 0.05 * Math.sin(T * 17 + i), k = 0.72 * s * fl;
       glow(x, wy - 12 * s, 90 * s, f.glow, 0.55 + 0.1 * Math.sin(T * 6 + i)); drawFlameIcon(f, x + Math.sin(T * 7 + i) * 0.8 * s, wy - 20 * k, k);
-    } else if (i === pulse) {
+    } else if (i <= pulse) {
       glow(x, wy, 40 * s, '255,230,150', 0.25 + 0.25 * Math.sin(T * 5)); drawStar(x, wy - 34 * s - Math.abs(Math.sin(T * 3)) * 9 * s, 9 * s, '#ffe08a');
     }
   }
@@ -150,11 +151,11 @@ function drawCandles() {
   oChili(C.rx - 190, gy + 4 - hop * 1.2, 1.4, walking ? T * 8 : (hop ? T * 8 : 0), false);
   const jaw = C.phase === 'spark' ? 0.85 : hop ? 0.3 + 0.3 * Math.sin(T * 5) : 0.08;
   oRex(C.rx, gy - hop, 1.0, walking ? T * 7 : hop ? T * 6 : 0, jaw, Object.assign(rexLook(4), { rider: true }));
-  if (C.phase === 'spark') { const p = sparkPos(C.sp.t / 0.85), f = fireOf(save.equip.fire); glow(p[0], p[1], 36, f.glow, 0.9); circle(p[0], p[1], 5, `rgb(${f.a})`); circle(p[0], p[1], 2.5, '#fff'); }
+  if (C.phase === 'spark') { const f = fireOf(save.equip.fire); for (const i of candleTargets()) { const p = sparkPos(C.sp.t / 0.85, i); glow(p[0], p[1], 36, f.glow, 0.9); circle(p[0], p[1], 5, `rgb(${f.a})`); circle(p[0], p[1], 2.5, '#fff'); } }
   drawParts(0);
   drawSnow(0.5);
   otxt(loc('candle.label', { n: k + 1 }), W / 2, 168, 54, '#ffd34d', '#3b1d00', 11);
-  if (!C.replay && (C.phase === 'lit' || C.phase === 'done')) { const u = clamp(C.litT / 1.2, 0, 1); ctx.globalAlpha = 1 - clamp((C.litT - 2.5) / 1, 0, 1); drawAmber(W / 2 - 50, 232 - 24 * u, 15); otxt(`+${CANDLE_AMBER[k]}`, W / 2 - 26, 232 - 24 * u, 34, '#ffe08a', 'rgba(0,0,0,.8)', 7, 'left'); ctx.globalAlpha = 1; }
+  if (!C.replay && (C.phase === 'lit' || C.phase === 'done')) { const u = clamp(C.litT / 1.2, 0, 1); ctx.globalAlpha = 1 - clamp((C.litT - 2.5) / 1, 0, 1); drawAmber(W / 2 - 50, 232 - 24 * u, 15); otxt(`+${C.amber}`, W / 2 - 26, 232 - 24 * u, 34, '#ffe08a', 'rgba(0,0,0,.8)', 7, 'left'); ctx.globalAlpha = 1; }
   if (C.phase === 'wait') buttons.push({ x: 0, y: 0, w: W, h: H, cb: candleSpark, silent: true });
   if (C.phase === 'done') button(loc('nav.weiter'), W / 2 - 100, 472, 200, 56, () => go('map'), { size: 28 });
 }

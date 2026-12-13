@@ -128,6 +128,10 @@ const JACKETS = [
   { n: loc('color.xmas'), cost: 400, jac: ['#e85a5a', '#c62828', '#8a1414'], scarf: '#ffffff', scarfD: 'rgba(160,160,170,.6)', zip: '#ffffff', pocket: 'rgba(255,255,255,.6)' },
   { n: loc('color.gold'), cost: 600, jac: ['#ffe680', '#f0c030', '#b08010'], scarf: '#c62828', scarfD: 'rgba(100,10,10,.5)', zip: '#fff8d0', pocket: 'rgba(120,80,0,.55)' },
 ];
+// hair colours, chosen per kid and free: c = [shade, curl, shine, brow]. Index 0 has none: each kid keeps their own blond
+const HAIRS = [{ n: loc('hair.blond') },
+  { n: loc('hair.ginger'), c: ['#b8481c', '#e0692c', '#f59a5c', '#a0461e'] }, { n: loc('hair.brown'), c: ['#6b3f1d', '#8f5a2c', '#b98250', '#5a3416'] }, { n: loc('hair.black'), c: ['#141014', '#322b33', '#665d6b', '#2a1e1c'] },
+  { n: loc('hair.pink'), c: ['#d0488c', '#f574b0', '#ffb4d6', '#b0467a'] }, { n: loc('hair.blue'), c: ['#2466c0', '#4c96ec', '#a8d0ff', '#2a5a9a'] }, { n: loc('hair.green'), c: ['#2a8a44', '#4cb85e', '#a6e8ac', '#2a6a38'] }, { n: loc('hair.purple'), c: ['#6a34a8', '#9a5ed8', '#cfaaf6', '#5a2e88'] }];
 const CHILI_ITEMS = [{ n: loc('chili.none'), cost: 0 }, { n: loc('chili.bow'), cost: 80, k: 'bow' }, { n: loc('chili.scarf'), cost: 120, k: 'scarf' }, { n: loc('chili.hat'), cost: 150, k: 'santa' }, { n: loc('chili.glasses'), cost: 200, k: 'glasses' }, { n: loc('chili.pack'), cost: 250, k: 'pack' }, { n: loc('chili.flowers'), cost: 300, k: 'flowers' }];
 function rgbStr(hex) { return `${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)}`; }
 function fireOf(i) { const f = FIRES[i] || FIRES[0]; if (!f.rainbow) return f; const h = (T * 90) % 360, a = hslHex(h, 100, 78), b = hslHex(h, 100, 56), c = hslHex(h, 100, 36); return Object.assign({}, f, { a: rgbStr(a), b: rgbStr(b), c: rgbStr(c), fl: [hslHex(h, 100, 94), a, b], ball: b, glow: rgbStr(b) }); }

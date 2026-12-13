@@ -85,6 +85,7 @@ const SHOP_TABS = [
   { lb: loc('tab.fire'), key: 'fire', list: FIRES, eq: ['fire'], say: loc('tab.fireSay') },
   { lb: loc('tab.hats'), key: 'hat', list: HATS, eq: ['hat', 'chiefHat'], say: loc('tab.hatsSay') },
   { lb: loc('tab.jackets'), key: 'jacket', list: JACKETS, eq: ['jacket', 'chiefJacket'], say: loc('tab.jacketsSay') },
+  { lb: loc('tab.hair'), key: 'hair', list: HAIRS, eq: ['hair', 'chiefHair'], say: loc('tab.hairSay'), dress: 'shop.hairFor', worn: 'shop.sayHairWorn' },
   { lb: loc('who.chili'), key: 'chili', list: CHILI_ITEMS, eq: ['chili'], say: loc('tab.chiliSay') },
 ];
 const kidShort = n => n.length > 7 ? n.slice(0, 6) + '.' : n;
@@ -150,7 +151,7 @@ function drawShop() {
   const bak = Object.assign({}, save.equip); for (const k of (tab.eq.length > 1 ? [tab.eq[shopWho]] : tab.eq)) save.equip[k] = shopSel;
   const hopY = shopBounce > 0 ? -26 * Math.sin(Math.PI * (1 - shopBounce)) : 0;
   if (key === 'chili') { shadow(262, 422, 60, 0.3); oChili(250, 420 + hopY, 2.1, T * 3, false); }
-  else oRex(262, 418 + hopY, 0.85, T * 3, 0.1, Object.assign(rexLook(2), { rider: true, hat: rexLook(2).hat || null, hat2: rexLook(2).hat2 || null, fire: key === 'fire' }));
+  else oRex(262, 418 + hopY, 0.85, T * 3, 0.1, Object.assign(rexLook(2), { rider: true, fire: key === 'fire' }, key === 'hair' ? { hat: null, hat2: null } : null)); // no hats while picking a hair colour
   Object.assign(save.equip, bak);
   if (key === 'fire') { // Rex breathes the selected fire so the colour can be judged
     const f = fireOf(shopSel), cyc = (T % 2.6) / 2.6, mx = 262 + 116 * 0.85, my = 418 - 98 * 0.85;
@@ -166,7 +167,7 @@ function drawShop() {
   oGuide(62, 420, 0.95, shopTalk.t > 0); shopCounter();
   if (shopTalk.t > 0 || true) { shopTalk.t = Math.max(0, shopTalk.t - DT); const lines = wrapLines(shopTalk.text, 230, 18); const bh = 20 + lines.length * 22; rr(20, 215 - bh + 10, 262, bh, 14); ctx.fillStyle = '#fffaf0'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#6b4a2b'; ctx.stroke(); ctx.fillStyle = '#fffaf0'; ctx.beginPath(); ctx.moveTo(52, 225); ctx.lineTo(76, 225); ctx.lineTo(70, 252); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillRect(54, 223, 20, 4); lines.forEach((l, i) => txt(l, 151, 215 - bh + 32 + i * 22, 18, '#3b2410', 'center', 'normal')); }
   // tabs
-  SHOP_TABS.forEach((tb, i) => button(tb.lb, 440 + i * 100, 118, 96, 44, () => { shopTab = i; shopWho = 0; shopSel = tb.eq.length ? save.equip[tb.eq[0]] : 0; shopPage = -1; shopSay(fmt(tb.say)); }, { size: 18, color: i === shopTab ? '#ffd34d' : '#d9c9a0' }));
+  SHOP_TABS.forEach((tb, i) => button(tb.lb, 440 + i * 84, 118, 80, 44, () => { shopTab = i; shopWho = 0; shopSel = tb.eq.length ? save.equip[tb.eq[0]] : 0; shopPage = -1; shopSay(fmt(tb.say)); }, { size: 18, color: i === shopTab ? '#ffd34d' : '#d9c9a0' }));
   // item cards: 8 per page (4 x 2); the one door gift on show says which door it comes from
   const vis = shopVisible(tab), PER = 8, pages = Math.ceil(vis.length / PER); if (!vis.includes(shopSel)) shopSel = vis[0]; if (shopPage < 0) shopPage = Math.floor(vis.indexOf(shopSel) / PER); shopPage = clamp(shopPage, 0, pages - 1);
   vis.forEach((i, vi) => {
@@ -180,6 +181,7 @@ function drawShop() {
     if (key === 'skin') oRex(x + w / 2 + 6, y + 62, 0.3, 0.5 + T * 0.0, 0.05, { body: it.body, dark: it.dark, belly: it.belly, rainbow: it.rainbow, rider: true, hat: HATS[save.equip.hat] && HATS[save.equip.hat].k });
     else if (key === 'hat') { if (it.k) { ctx.fillStyle = '#6b4a2b'; ctx.fillRect(x + w / 2 - 2, y + 40, 4, 22); rr(x + w / 2 - 14, y + 60, 28, 5, 2); ctx.fillStyle = '#8a5a2e'; ctx.fill(); circle(x + w / 2, y + 40, 9, '#e8c9a0'); drawHatIcon(it.k, x + w / 2, y + 22, 1.55, 31); } else drawAutoHatIcon(x + w / 2, y + 34, 1.15); }
     else if (key === 'jacket') { ctx.save(); ctx.translate(x + w / 2 - 2, y + 66); ctx.scale(1.0, 1.0); drawRider(0, 0, 0.5, null, { kid: i === 1 ? 'chief' : 'rider', jacket: i, hold: true }); ctx.restore(); }
+    else if (key === 'hair') { ctx.save(); ctx.translate(x + w / 2 - 3, y + 99); ctx.scale(1.38, 1.38); drawRider(0, 0, 0.5, null, { kid: shopWho ? 'chief' : 'rider', hair: i, hold: true, jacket: save.equip[shopWho ? 'chiefJacket' : 'jacket'] }); ctx.restore(); }
     else if (key === 'chili') { chiliAcc = i; drawChili(x + w / 2 - 10, y + 64, 0.95, 0); chiliAcc = null; }
     else drawFlameIcon(fireOf(i), x + w / 2, y + 36, 0.98);
     if (!owned && (it.gift || !can)) { ctx.fillStyle = it.gift ? 'rgba(90,70,130,.30)' : 'rgba(120,110,90,.2)'; ctx.fillRect(x, y, w, 70); } // door gifts are tinted and locked; things you can buy stay bright (greyed a little while you save up)
@@ -189,7 +191,7 @@ function drawShop() {
     const nm = key === 'hat' && i === 0 ? loc('shop.auto') : it.n; txt(nm, x + w / 2, y + 77, nm.length > 9 ? 12 : 14, '#3b2410');
     const pill = (c0, c1, tc) => { rr(x + 12, y + 84, w - 24, 13, 6.5); ctx.fillStyle = vgrad(y + 84, y + 97, c0, c1); ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.stroke(); return tc; };
     if (eq) txt(tab.eq.length > 1 ? (who.length > 1 ? loc('shop.both') : '✓ ' + kidNames()[tab.eq.indexOf(who[0])]) : loc('shop.wearing'), x + w / 2, y + 91, 12, pill('#9be38a', '#5ebb5a', '#17420f')); else if (owned) txt(it.gift ? loc('shop.present') : cost ? loc('shop.bought') : loc('shop.free'), x + w / 2, y + 91, 12, pill('#f4ecd8', '#e2d6b8', '#6b4a2b'), 'center', 'normal'); else if (it.gift) txt(it.gift === 25 ? loc('shop.medals') : loc('cal.door', { n: it.gift }), x + w / 2, y + 91, 12, pill(it.gift === 25 ? '#ffe9a0' : '#d8c8f4', it.gift === 25 ? '#f0c040' : '#b9a0e6', it.gift === 25 ? '#6a4800' : '#3a2470')); else { const tc = pill(can ? '#ffe6a0' : '#e6dcc4', can ? '#f4c24a' : '#d4c8a8', can ? '#6a4800' : '#8a7a58'); drawAmber(x + w / 2 - 17, y + 91, 6); txt(String(cost), x + w / 2 - 7, y + 91, 13, tc, 'left'); }
-    buttons.push({ x, y, w, h, cb: () => { shopSel = i; shopBounce = 1; SFX.click(); shopSay(owned ? (eq ? loc('shop.sayWorn') : loc('shop.saySuits')) : it.gift ? (it.gift === 25 ? loc('shop.sayMaster') : loc('shop.sayDoor', { n: it.gift })) : can ? loc('shop.sayCost', { n: cost }) : loc('shop.saySave')); } });
+    buttons.push({ x, y, w, h, cb: () => { shopSel = i; shopBounce = 1; SFX.click(); shopSay(owned ? (eq ? loc(tab.worn || 'shop.sayWorn') : loc('shop.saySuits')) : it.gift ? (it.gift === 25 ? loc('shop.sayMaster') : loc('shop.sayDoor', { n: it.gift })) : can ? loc('shop.sayCost', { n: cost }) : loc('shop.saySave')); } });
   });
   if (pages > 1) {
     button('‹', 440, 376, 56, 32, () => { shopPage = (shopPage + pages - 1) % pages; }, { size: 24, color: '#e0d2b0' });
@@ -198,7 +200,7 @@ function drawShop() {
   }
   // buy / equip bar
   const it = list[shopSel], owned = save.owned[key].includes(shopSel), eq = tab.eq.length > 0 && save.equip[tab.eq[0]] === shopSel, cost = it.cost || 0, can = !it.gift && save.amber >= cost, BY = 412;
-  if (owned && tab.eq.length > 1) tab.eq.forEach((k, n) => { const on = save.equip[k] === shopSel, nm = kidNames()[n]; button(on ? nm + ' ✓' : loc('shop.dress', { name: nm }), 440 + n * 252, BY, 244, 52, () => { if (on) return; save.equip[k] = shopSel; shopWho = n; writeSave(); SFX.right(); shopSay(fmt(n ? loc('shop.greatChief') : loc('shop.greatRider'))); shopBounce = 1; burst(262, 330, 26, ['#fff', '#ffe08a', '#ffd34d'], 280, 300, 5, 0.9); }, on ? { disabled: true, size: 20, icon: (cx, cy, s) => drawPortrait(['rider', 'chief'][n], cx, cy, s * 0.5) } : { color: '#9be38a', size: 20, icon: (cx, cy, s) => drawPortrait(['rider', 'chief'][n], cx, cy, s * 0.5) }); });
+  if (owned && tab.eq.length > 1) tab.eq.forEach((k, n) => { const on = save.equip[k] === shopSel, nm = kidNames()[n]; button(on ? nm + ' ✓' : loc(tab.dress || 'shop.dress', { name: nm }), 440 + n * 252, BY, 244, 52, () => { if (on) return; save.equip[k] = shopSel; shopWho = n; writeSave(); SFX.right(); shopSay(fmt(n ? loc('shop.greatChief') : loc('shop.greatRider'))); shopBounce = 1; burst(262, 330, 26, ['#fff', '#ffe08a', '#ffd34d'], 280, 300, 5, 0.9); }, on ? { disabled: true, size: 20, icon: (cx, cy, s) => drawPortrait(['rider', 'chief'][n], cx, cy, s * 0.5) } : { color: '#9be38a', size: 20, icon: (cx, cy, s) => drawPortrait(['rider', 'chief'][n], cx, cy, s * 0.5) }); });
   else if (eq) button(loc('shop.worn'), 440, BY, 496, 52, () => {}, { disabled: true, icon: icon('check'), size: 26 });
   else if (owned) button(loc('shop.wear'), 440, BY, 496, 52, () => { save.equip[tab.eq[0]] = shopSel; writeSave(); SFX.right(); shopSay(loc('shop.great')); shopBounce = 1; burst(262, 330, 26, ['#fff', '#ffe08a', '#ffd34d'], 280, 300, 5, 0.9); }, { color: '#9be38a', size: 26 });
   else if (it.gift) button(it.gift === 25 ? loc('shop.withMedals') : loc('shop.fromDoor', { n: it.gift }), 440, BY, 496, 52, () => { SFX.wrong(); shopSay(it.gift === 25 ? loc('shop.medalCount', { n: medalTotal() }) : loc('shop.openDoor', { n: it.gift, m: it.gift })); }, { disabled: true, size: 22 });

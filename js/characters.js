@@ -34,8 +34,9 @@ function drawRider(x, y, ph, hat, o = {}) {
   ctx.strokeStyle = K.jac[1]; ctx.lineWidth = 6.5; ctx.beginPath(); ctx.moveTo(x + 4, y - 21); ctx.lineTo(x + 12, y - 12 + Math.sin(ph) * 1.5); ctx.lineTo(hx, hy); ctx.stroke();
   rr(hx - 4.5, hy - 4.4, 6, 5, 2); ctx.fillStyle = '#ffe9a8'; ctx.fill();
   circle(hx + 1, hy, 4, '#f4cfa6'); ell(hx + 3.4, hy - 2.4, 1.6, 1.1, 0.5, '#f4cfa6'); ctx.strokeStyle = 'rgba(160,100,60,.5)'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(hx + 1, hy + 1); ctx.lineTo(hx + 4, hy + 1.4); ctx.stroke();
-  // head: blond curls (back), face, ear, fringe curls, face details
-  const cx = x + 2, cy = y - 40, hairD = fb ? '#d9a838' : '#c9972c', hair = fb ? '#f3d070' : '#e9c25e', hairL = fb ? '#fff0b8' : '#f8e19a';
+  // head: curls (back), face, ear, fringe curls, face details
+  const cx = x + 2, cy = y - 40, dye = HAIRS[o.hair != null ? o.hair : save.equip[fb ? 'chiefHair' : 'hair']] || HAIRS[0];
+  const [hairD, hair, hairL, brow] = dye.c || (fb ? ['#d9a838', '#f3d070', '#fff0b8', '#b8862a'] : ['#c9972c', '#e9c25e', '#f8e19a', '#b8862a']);
   const curl = (px, py, r) => { circle(px, py + 1.2, r, hairD); circle(px, py, r, hair); ctx.strokeStyle = hairL; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(px - r * 0.1, py - r * 0.1, r * 0.55, Math.PI * 1.05, Math.PI * 1.7); ctx.stroke(); };
   const capped = ['santa', 'cowboy', 'straw', 'pirate', 'chef', 'tophat', 'beanie', 'wizard', 'propeller', 'viking', 'astro'].includes(hat) || hat === true; // these hats cover the top of the head
   [[-12, -1, 5.4], [-13, -9, 5.6], [-10, -17, 5.6], [-3, -22, 5.8], [6, -21, 5.6], [12, -14, 5.2], [-9, 6, 4.2]].forEach(([dx, dy, r]) => { if (capped && dy < -9) return; curl(cx + dx, cy + dy, r); });
@@ -43,13 +44,13 @@ function drawRider(x, y, ph, hat, o = {}) {
   circle(cx - 6, cy + 1, 3, '#eaba92'); circle(cx - 6, cy + 1, 1.4, '#d9a073');
   if (!capped || hat === 'astro') [[-4, -12, 4.6], [3, -14, 4.8], [10, -10, 4.2], [-10, -8, 4]].forEach(([dx, dy, r]) => curl(cx + dx, cy + dy, r));
   if (fb) { circle(cx + 5.6, cy + 1.2, 3.7, '#fff'); circle(cx + 6.3, cy + 1.4, 2.8, '#3b8fe0'); circle(cx + 6.6, cy + 1.4, 1.5, '#14283f'); circle(cx + 7.4, cy + 0.4, 1.1, '#fff'); circle(cx + 5.4, cy + 2.6, 0.6, '#fff'); } else { circle(cx + 5.5, cy + 0.5, 2.7, '#fff'); circle(cx + 6.1, cy + 0.6, 1.9, '#3b7fc4'); circle(cx + 6.3, cy + 0.6, 1, '#14283f'); circle(cx + 6.9, cy - 0.2, 0.7, '#fff'); }
-  ctx.strokeStyle = '#b8862a'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(cx + 3, cy - 4.2); ctx.quadraticCurveTo(cx + 6, cy - 5.4, cx + 9, cy - 4); ctx.stroke();
+  ctx.strokeStyle = brow; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(cx + 3, cy - 4.2); ctx.quadraticCurveTo(cx + 6, cy - 5.4, cx + 9, cy - 4); ctx.stroke();
   circle(cx + 10.6, cy + 3, 1.5, '#eeb893');
   ell(cx + 3, cy + 5, fb ? 3.6 : 2.4, fb ? 2.4 : 1.5, 0, fb ? 'rgba(255,110,110,.42)' : 'rgba(255,120,110,.3)');
   if (!fb) { ctx.fillStyle = '#d9a073'; for (const [dx, dy] of [[4, 3.6], [6.5, 4.6], [2.2, 5.2]]) circle(cx + dx, cy + dy, 0.5, '#d9a073'); }
   ctx.strokeStyle = '#b5483a'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(cx + 5.5, cy + 6.4, fb ? 3.2 : 2.5, 0.3, Math.PI * 0.75); ctx.stroke();
-  if (o.mood === 'cheer') { ctx.fillStyle = '#7a2018'; ctx.beginPath(); ctx.arc(cx + 5.5, cy + 5.4, fb ? 3.8 : 3.1, 0, Math.PI); ctx.closePath(); ctx.fill(); ell(cx + 5.5, cy + 7.6, fb ? 2 : 1.6, 1, 0, '#ff8f8f'); ctx.strokeStyle = '#b8862a'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(cx + 3, cy - 5.6); ctx.quadraticCurveTo(cx + 6, cy - 7.4, cx + 9, cy - 5.6); ctx.stroke(); } // expression pop: laughing, brows up
-  else if (o.mood === 'ouch') { ell(cx + 5.5, cy + 7.2, fb ? 2.3 : 1.9, fb ? 3 : 2.5, 0, '#7a2018'); ctx.strokeStyle = '#b8862a'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(cx + 3, cy - 5.8); ctx.quadraticCurveTo(cx + 6, cy - 7.8, cx + 9, cy - 6.4); ctx.stroke(); circle(cx + 6.4, cy + 1.2, fb ? 2.1 : 1.6, '#fff'); circle(cx + 6.8, cy + 1.2, 0.9, '#14283f'); } // ouch: round mouth, startled eye
+  if (o.mood === 'cheer') { ctx.fillStyle = '#7a2018'; ctx.beginPath(); ctx.arc(cx + 5.5, cy + 5.4, fb ? 3.8 : 3.1, 0, Math.PI); ctx.closePath(); ctx.fill(); ell(cx + 5.5, cy + 7.6, fb ? 2 : 1.6, 1, 0, '#ff8f8f'); ctx.strokeStyle = brow; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(cx + 3, cy - 5.6); ctx.quadraticCurveTo(cx + 6, cy - 7.4, cx + 9, cy - 5.6); ctx.stroke(); } // expression pop: laughing, brows up
+  else if (o.mood === 'ouch') { ell(cx + 5.5, cy + 7.2, fb ? 2.3 : 1.9, fb ? 3 : 2.5, 0, '#7a2018'); ctx.strokeStyle = brow; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(cx + 3, cy - 5.8); ctx.quadraticCurveTo(cx + 6, cy - 7.8, cx + 9, cy - 6.4); ctx.stroke(); circle(cx + 6.4, cy + 1.2, fb ? 2.1 : 1.6, '#fff'); circle(cx + 6.8, cy + 1.2, 0.9, '#14283f'); } // ouch: round mouth, startled eye
   // hats sit on the hairline (brim just above the eyebrows) and cover the top curls
   const HY = y - 57;
   if (capped && hat !== 'astro') { ell(x + 3, HY + 11, 13, 2.6, 0, 'rgba(60,30,10,.16)'); circle(x - 9, y - 41, 4.4, hairD); curl(x - 12, y - 41, 4.6); curl(x - 11, y - 34, 4); }

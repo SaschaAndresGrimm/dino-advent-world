@@ -132,7 +132,7 @@ test('shop: hats and jackets per kid, Chili items', async ({ game, page }) => {
   const tap = async (x, y) => { await page.mouse.click(x, y); await page.waitForTimeout(80); };
   await game.eval(() => window.__dino.go('shop'));
   await page.waitForTimeout(300);
-  const tab = t => [440 + t * 100 + 48, 140], card = j => [440 + (j % 4) * 126 + 59, 166 + Math.floor(j / 4) * 104 + 50];
+  const tab = t => [440 + t * 84 + 40, 140], card = j => [440 + (j % 4) * 126 + 59, 166 + Math.floor(j / 4) * 104 + 50];
   const buy = [688, 438], yes = [565, 353], riderBtn = [562, 438], chiefBtn = [814, 438];
   await tap(...tab(3)); await tap(...card(2)); await tap(...buy); await tap(...yes); // Blau jacket, 150
   let r = await game.eval(() => { const s = window.__dino.save; return { amber: s.amber, owned: s.owned.jacket, oli: s.equip.jacket, chief: s.equip.chiefJacket }; });
@@ -143,9 +143,23 @@ test('shop: hats and jackets per kid, Chili items', async ({ game, page }) => {
   await tap(...riderBtn);
   r = await game.eval(() => { const s = window.__dino.save; return { hat: s.equip.hat, chiefHat: s.equip.chiefHat }; });
   expect(r.hat).toBe(1); expect(r.chiefHat).toBe(0);
-  await tap(...tab(4)); await tap(...card(1)); await tap(...buy); await tap(...yes); // Schleife, 80
+  await tap(...tab(5)); await tap(...card(1)); await tap(...buy); await tap(...yes); // Schleife, 80
   expect(await game.eval(() => window.__dino.save.equip.chili)).toBe(1);
   await page.waitForTimeout(200);
+  expect(game.errors).toEqual([]);
+});
+
+test('shop: each kid gets a free hair colour that is saved', async ({ game, page }) => {
+  await game.open({ amber: 0 });
+  await game.eval(() => window.__dino.go('shop'));
+  const tap = async (x, y) => { await page.waitForTimeout(150); await page.mouse.click(x, y); };
+  const tab = t => [440 + t * 84 + 40, 140], card = j => [440 + (j % 4) * 126 + 59, 166 + Math.floor(j / 4) * 104 + 50];
+  const button = n => [440 + n * 252 + 122, 438];
+  await tap(...tab(4)); await tap(...card(3)); await tap(...button(0)); // black for the rider
+  await tap(...card(4)); await tap(...button(1)); // pink for the chief
+  await page.waitForTimeout(200);
+  const r = await game.eval(() => { const s = JSON.parse(localStorage.getItem('dinoAdventWorld.v1')); return { hair: s.equip.hair, chiefHair: s.equip.chiefHair, amber: s.amber, colours: HAIRS.length, owned: s.owned.hair.length }; });
+  expect(r).toEqual({ hair: 3, chiefHair: 4, amber: 0, colours: 8, owned: 8 });
   expect(game.errors).toEqual([]);
 });
 
